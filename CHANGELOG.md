@@ -4,6 +4,7 @@
 * **Immortal `GetxService` lifecycle & forced disposal**:
   * `BindingWidgetState.clearImmortal()` (and `Get.reset()`) now invokes `onDelete()` (`onClose()`) on each immortal `GetxService` before clearing the registry.
   * Added `BindingWidgetState.deleteImmortal<T>()` and wired `Get.delete<T>(force: true)` to also dispose and remove immortal `GetxService`s (`force: false` continues to protect them).
+* **`RxSList` loop `add()`/`addAll()` optimization**: Added a `_syncedLoaded` fast-path so consecutive `add()` / `addAll()` calls while already `loaded` with no error skip redundant `_syncStatus()` checks.
 
 ## 1.4.6
 

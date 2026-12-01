@@ -76,19 +76,30 @@ class RxSList<T> extends RxList<T> {
   /// The current status of this list.
   RxListStatus get status => _status.value;
 
+  /// Tracks whether the list is already known to be in [RxListStatus.loaded]
+  /// with a `null` error, allowing consecutive `add()` / `addAll()` calls in a
+  /// loop to skip redundant `_syncStatus()` checks.
+  bool _syncedLoaded = false;
+
   /// Setter-based status mutation for DX simplicity.
   ///
   /// ```dart
   /// items.status = RxListStatus.loading; // triggers Obx rebuild
   /// ```
-  set status(RxListStatus newStatus) => _status.value = newStatus;
+  set status(RxListStatus newStatus) {
+    _syncedLoaded = false;
+    _status.value = newStatus;
+  }
 
   /// Internal error message observable.
   final Rxn<String> _error = Rxn<String>();
 
   /// Holds the error message when [status] is [RxListStatus.error].
   String? get error => _error.value;
-  set error(String? val) => _error.value = val;
+  set error(String? val) {
+    _syncedLoaded = false;
+    _error.value = val;
+  }
 
   // ─── Paging ────────────────────────────────────────────────────────────────
 
@@ -119,7 +130,8 @@ class RxSList<T> extends RxList<T> {
           (initial == null || initial.isEmpty)
               ? RxListStatus.idle
               : RxListStatus.loaded,
-        );
+        ),
+        _syncedLoaded = initial != null && initial.isNotEmpty;
 
   // ─── Status Mutator Helpers ────────────────────────────────────────────────
 
@@ -224,21 +236,26 @@ class RxSList<T> extends RxList<T> {
   /// - Any active error state is cleared.
   void _syncStatus() {
     _error.value = null;
-    _status.value = isEmpty ? RxListStatus.empty : RxListStatus.loaded;
+    final next = isEmpty ? RxListStatus.empty : RxListStatus.loaded;
+    _status.value = next;
+    _syncedLoaded = next == RxListStatus.loaded;
   }
 
   // ─── Override: RxList mutators → auto-sync status ──────────────────────────
 
+  /// Appends [element] and syncs [status] to [RxListStatus.loaded].
+  ///
+  /// For bulk insertions, prefer [addAll] or [assignAll].
   @override
   void add(T element) {
     super.add(element);
-    _syncStatus();
+    if (!_syncedLoaded) _syncStatus();
   }
 
   @override
   void addAll(Iterable<T> iterable) {
     super.addAll(iterable);
-    _syncStatus();
+    if (!_syncedLoaded) _syncStatus();
   }
 
   @override

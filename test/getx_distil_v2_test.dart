@@ -911,6 +911,57 @@ void main() {
       expect(Get.isRegistered<_ImmortalProbeService>(), isFalse);
     });
   });
+
+  group('RxSList loop add() status sync & batching', () {
+    testWidgets(
+        'loop of add() batches rebuilds to 1 and keeps status/error synced across transitions',
+        (tester) async {
+      final items = <int>[].ops;
+      var builds = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Obx(() {
+            builds++;
+            return Text('${items.status.name}:${items.length}');
+          }),
+        ),
+      );
+
+      expect(builds, 1);
+      expect(find.text('idle:0'), findsOneWidget);
+
+      // Loop of 100 add() calls -> status becomes loaded immediately on first add,
+      // and Obx rebuilds only once after microtask batching.
+      for (var i = 0; i < 100; i++) {
+        items.add(i);
+        expect(items.status, RxListStatus.loaded);
+      }
+      await tester.pump();
+      expect(builds, 2);
+      expect(find.text('loaded:100'), findsOneWidget);
+
+      // Error state invalidates the synced-loaded fast-path; next add() clears error.
+      items.setError('boom');
+      await tester.pump();
+      expect(items.status, RxListStatus.error);
+      expect(items.error, 'boom');
+
+      items.add(100);
+      expect(items.status, RxListStatus.loaded);
+      expect(items.error, isNull);
+      await tester.pump();
+      expect(find.text('loaded:101'), findsOneWidget);
+
+      // Clearing resets to empty and invalidates fast-path; subsequent add() transitions back.
+      items.clear();
+      expect(items.status, RxListStatus.empty);
+      items.add(1);
+      expect(items.status, RxListStatus.loaded);
+      await tester.pump();
+      expect(find.text('loaded:1'), findsOneWidget);
+    });
+  });
 }
 
 class _ImmortalProbeService extends GetxService {
