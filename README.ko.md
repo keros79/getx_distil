@@ -337,6 +337,9 @@ BindingWidget(
 // 가장 가까운 BindingWidget을 우선하고, 없으면 전역 등록을 조회합니다.
 final local = Get.find<EditProfileController>(context: context);
 
+// build/didChangeDependencies 외부(initState, onPressed, 비동기 콜백)에서 안전하게 조회합니다.
+final controller = Get.find<EditProfileController>(context: context, listen: false);
+
 // context가 없으면 전역 registry를 우선합니다.
 final service = Get.find<AuthService>();
 ```

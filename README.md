@@ -337,6 +337,9 @@ By default, bindings are created when first resolved.
 // Prefer the nearest BindingWidget, then fall back to global registration.
 final local = Get.find<EditProfileController>(context: context);
 
+// Safe outside build/didChangeDependencies (initState, onPressed, async callbacks).
+final controller = Get.find<EditProfileController>(context: context, listen: false);
+
 // Prefer the global registry when no context is supplied.
 final service = Get.find<AuthService>();
 ```

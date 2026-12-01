@@ -235,9 +235,10 @@ class Get {
   /// Finds the registered instance of type [T].
   ///
   /// ```dart
-  /// Get.find<CartController>();                    // context-less
-  /// Get.find<CartController>(context: context);    // widget-tree scoped first
-  /// Get.find<CartController>(tag: 'wishlist');     // global registry, tagged (GetX-style)
+  /// Get.find<CartController>();                              // context-less
+  /// Get.find<CartController>(context: context);              // widget-tree scoped first
+  /// Get.find<CartController>(context: context, listen: false); // safe in initState / callbacks
+  /// Get.find<CartController>(tag: 'wishlist');               // global registry, tagged (GetX-style)
   /// ```
   ///
   /// Resolution order when [context] is provided and no [tag] is given:
@@ -246,13 +247,24 @@ class Get {
   /// 3. The global registry (`put` / `lazyPut`).
   /// 4. Live scoped instances reachable without a context (weak registry).
   ///
+  /// When [listen] is `true` (default) and [context] resolves an ancestor
+  /// `BindingWidget`, [BuildContext.dependOnInheritedElement] is called to
+  /// register an inherited dependency. Set [listen] to `false` when calling
+  /// `Get.find` outside `build`/`didChangeDependencies` — such as inside
+  /// `State.initState`, event handlers (`onPressed`), or async callbacks — to
+  /// avoid Flutter's inherited-lookup assertions.
+  ///
   /// Without a [context] the global registry is consulted first, then
   /// immortals, then live scoped instances.
   ///
   /// [tag] is a **global-registry-only** concept (`Get.put(tag:)`). Scoped DI
   /// is identified by type + widget-tree position, so a tagged lookup goes
   /// straight to the global registry and skips every scoped step.
-  static T find<T>({BuildContext? context, String? tag}) {
+  static T find<T>({
+    BuildContext? context,
+    String? tag,
+    bool listen = true,
+  }) {
     // Tags never apply to scoped DI: resolve from the global registry only.
     if (tag != null) {
       final tagged = _resolveGlobal<T>(_getKey(T, tag));
@@ -283,7 +295,9 @@ class Get {
       });
 
       if (foundElement != null && foundBinding != null) {
-        context.dependOnInheritedElement(foundElement!);
+        if (listen) {
+          context.dependOnInheritedElement(foundElement!);
+        }
         return foundBinding!.state.getInstance<T>();
       }
     }

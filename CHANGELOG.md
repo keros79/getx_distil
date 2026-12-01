@@ -1,3 +1,7 @@
+## Unreleased
+
+* **`Get.find` `listen` parameter**: Added `bool listen = true` to `Get.find<T>({BuildContext? context, String? tag, bool listen = true})`. Passing `listen: false` skips `context.dependOnInheritedElement(...)` when resolving an ancestor `BindingWidget`, making context-scoped lookups safe inside `initState`, event handlers (`onPressed`), and async callbacks.
+
 ## 1.4.6
 
 * **Scoped Dependency Detection in `Get.isRegistered`**: Enhanced `Get.isRegistered<T>` to inspect active `BindingWidget` scopes (`BindingWidgetState.hasScopedRegistration<T>()`), live weak instances, and ancestor widget trees (`BuildContext? context`). This resolves the asymmetry with `Get.find<T>()` and ensures guard clause patterns (`if (Get.isRegistered<T>()) { Get.find<T>(); }`) work seamlessly with scoped DI.

@@ -713,4 +713,170 @@ void main() {
       worker.dispose();
     });
   });
+
+  group('Get.find(listen: ...)', () {
+    testWidgets('listen: false succeeds in initState', (tester) async {
+      Get.reset();
+      _ListenProbeController? fromInitState;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BindingWidget(
+            bindings: [
+              Bind<_ListenProbeController>(
+                () => _ListenProbeController('scoped'),
+              ),
+            ],
+            child: _InitStateFinderWidget(
+              listen: false,
+              onFound: (c) => fromInitState = c,
+            ),
+          ),
+        ),
+      );
+
+      expect(fromInitState, isNotNull);
+      expect(fromInitState!.label, 'scoped');
+    });
+
+    testWidgets(
+        'listen: false works inside onPressed and async callbacks',
+        (tester) async {
+      Get.reset();
+      _ListenProbeController? fromTap;
+      _ListenProbeController? fromAsync;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BindingWidget(
+            bindings: [
+              Bind<_ListenProbeController>(
+                () => _ListenProbeController('callback-scope'),
+              ),
+            ],
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  fromTap = Get.find<_ListenProbeController>(
+                    context: context,
+                    listen: false,
+                  );
+                  await Future<void>.microtask(() {});
+                  if (context.mounted) {
+                    fromAsync = Get.find<_ListenProbeController>(
+                      context: context,
+                      listen: false,
+                    );
+                  }
+                },
+                child: const Text('Tap'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Tap'));
+      await tester.pump();
+
+      expect(fromTap?.label, 'callback-scope');
+      expect(fromAsync?.label, 'callback-scope');
+    });
+
+    testWidgets(
+        'nested BindingWidget scopes resolve nearest ancestor identically for listen: true and false',
+        (tester) async {
+      Get.reset();
+      _ListenProbeController? innerListenTrue;
+      _ListenProbeController? innerListenFalse;
+      _OuterOnlyController? outerListenTrue;
+      _OuterOnlyController? outerListenFalse;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BindingWidget(
+            bindings: [
+              Bind<_ListenProbeController>(
+                () => _ListenProbeController('outer'),
+              ),
+              Bind<_OuterOnlyController>(
+                () => _OuterOnlyController('outer-only'),
+              ),
+            ],
+            child: BindingWidget(
+              bindings: [
+                Bind<_ListenProbeController>(
+                  () => _ListenProbeController('inner'),
+                ),
+              ],
+              child: Builder(
+                builder: (context) {
+                  innerListenTrue = Get.find<_ListenProbeController>(
+                    context: context,
+                    listen: true,
+                  );
+                  innerListenFalse = Get.find<_ListenProbeController>(
+                    context: context,
+                    listen: false,
+                  );
+                  outerListenTrue = Get.find<_OuterOnlyController>(
+                    context: context,
+                    listen: true,
+                  );
+                  outerListenFalse = Get.find<_OuterOnlyController>(
+                    context: context,
+                    listen: false,
+                  );
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(innerListenTrue?.label, 'inner');
+      expect(innerListenFalse, same(innerListenTrue));
+      expect(outerListenTrue?.label, 'outer-only');
+      expect(outerListenFalse, same(outerListenTrue));
+    });
+  });
+}
+
+class _ListenProbeController extends GetxController {
+  final String label;
+  _ListenProbeController(this.label);
+}
+
+class _OuterOnlyController extends GetxController {
+  final String label;
+  _OuterOnlyController(this.label);
+}
+
+class _InitStateFinderWidget extends StatefulWidget {
+  final bool listen;
+  final void Function(_ListenProbeController) onFound;
+
+  const _InitStateFinderWidget({
+    required this.listen,
+    required this.onFound,
+  });
+
+  @override
+  State<_InitStateFinderWidget> createState() => _InitStateFinderWidgetState();
+}
+
+class _InitStateFinderWidgetState extends State<_InitStateFinderWidget> {
+  @override
+  void initState() {
+    super.initState();
+    final found = Get.find<_ListenProbeController>(
+      context: context,
+      listen: widget.listen,
+    );
+    widget.onFound(found);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
