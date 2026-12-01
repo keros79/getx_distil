@@ -178,8 +178,29 @@ class BindingWidgetState extends State<BindingWidget> {
     return _immortalInstances[T] as T?;
   }
 
+  /// Clears all immortal [GetxService] instances, invoking `onDelete()`
+  /// (`onClose()`) on each before emptying the registry.
   static void clearImmortal() {
+    for (final instance in List<Object>.of(_immortalInstances.values)) {
+      if (instance is GetLifeCycleMixin) {
+        instance.onDelete();
+      }
+    }
     _immortalInstances.clear();
+  }
+
+  /// Deletes a single immortal [GetxService] of type [T] if registered,
+  /// invoking `onDelete()` (`onClose()`) before removing it.
+  ///
+  /// Returns `true` if an instance was found and removed.
+  static bool deleteImmortal<T>() {
+    final instance = _immortalInstances[T];
+    if (instance == null) return false;
+    if (instance is GetLifeCycleMixin) {
+      instance.onDelete();
+    }
+    _immortalInstances.remove(T);
+    return true;
   }
 
   static List<Type> getImmortalKeys() {

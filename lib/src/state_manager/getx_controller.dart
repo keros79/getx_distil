@@ -127,4 +127,14 @@ abstract class GetxController with GetLifeCycleMixin {
   }
 }
 
+/// Marker base class for immortal application-wide services with
+/// [GetLifeCycleMixin] hooks (`onInit`, `onReady`, `onClose`).
+///
+/// Unlike [GetxController], a [GetxService] created inside a `BindingWidget`
+/// survives `BindingWidget.dispose()` and remains in the immortal registry
+/// across route/view changes.
+///
+/// On logout or account switching, either reset internal service state
+/// explicitly or dispose immortal services via `Get.delete<T>(force: true)` /
+/// `Get.reset()`.
 abstract class GetxService with GetLifeCycleMixin {}

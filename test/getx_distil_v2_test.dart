@@ -841,6 +841,93 @@ void main() {
       expect(outerListenFalse, same(outerListenTrue));
     });
   });
+
+  group('Immortal GetxService lifecycle & forced disposal', () {
+    testWidgets(
+        'survives BindingWidget.dispose, is protected from force:false delete, '
+        'disposes on force:true or Get.reset, and re-creates on next mount',
+        (tester) async {
+      Get.reset();
+      final created = <_ImmortalProbeService>[];
+
+      Future<void> mountScope(bool visible) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: visible
+                ? BindingWidget(
+                    eager: true,
+                    bindings: [
+                      Bind<_ImmortalProbeService>(() {
+                        final s = _ImmortalProbeService();
+                        created.add(s);
+                        return s;
+                      }),
+                    ],
+                    child: const SizedBox.shrink(),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        );
+      }
+
+      // 1. Mount BindingWidget -> GetxService is initialized.
+      await mountScope(true);
+      expect(created, hasLength(1));
+      final first = created.first;
+      expect(first.initCount, 1);
+      expect(first.closeCount, 0);
+      expect(Get.isRegistered<_ImmortalProbeService>(), isTrue);
+
+      // 2. Unmount BindingWidget -> immortal GetxService survives.
+      await mountScope(false);
+      expect(first.closeCount, 0);
+      expect(Get.isRegistered<_ImmortalProbeService>(), isTrue);
+      expect(Get.find<_ImmortalProbeService>(), same(first));
+
+      // 3. Get.delete(force: false) protects immortal GetxService.
+      expect(Get.delete<_ImmortalProbeService>(), isFalse);
+      expect(first.closeCount, 0);
+      expect(Get.isRegistered<_ImmortalProbeService>(), isTrue);
+
+      // 4. Get.delete(force: true) invokes onClose and removes it.
+      expect(Get.delete<_ImmortalProbeService>(force: true), isTrue);
+      expect(first.closeCount, 1);
+      expect(Get.isRegistered<_ImmortalProbeService>(), isFalse);
+
+      // 5. Re-mounting BindingWidget creates a fresh GetxService and runs onInit.
+      await mountScope(true);
+      expect(created, hasLength(2));
+      final second = created.last;
+      expect(second, isNot(same(first)));
+      expect(second.initCount, 1);
+      expect(second.closeCount, 0);
+
+      // 6. Get.reset() invokes onClose on remaining immortal services and clears them.
+      Get.reset();
+      expect(second.closeCount, 1);
+      expect(BindingWidgetState.getImmortal<_ImmortalProbeService>(), isNull);
+
+      await mountScope(false);
+      expect(Get.isRegistered<_ImmortalProbeService>(), isFalse);
+    });
+  });
+}
+
+class _ImmortalProbeService extends GetxService {
+  int initCount = 0;
+  int closeCount = 0;
+
+  @override
+  void onInit() {
+    super.onInit();
+    initCount++;
+  }
+
+  @override
+  void onClose() {
+    closeCount++;
+    super.onClose();
+  }
 }
 
 class _ListenProbeController extends GetxController {

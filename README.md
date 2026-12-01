@@ -272,6 +272,8 @@ Global services can be resolved without a `BuildContext`:
 final auth = Get.find<AuthService>();
 ```
 
+> **Note on `GetxService` lifetime:** `GetxService` instances are immortal across `BindingWidget.dispose()`. On logout or account switching, explicitly reset their internal state or dispose them via `Get.delete<AuthService>(force: true)` / `Get.reset()` (both invoke `onClose()`).
+
 You can also use the familiar global registry directly:
 
 ```dart

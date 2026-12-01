@@ -161,10 +161,12 @@ class Get {
     _globalRegistry[key] = _Dependency(factory: builder, fenix: fenix);
   }
 
-  /// Deletes a registered dependency from the global registry, invoking
+  /// Deletes a registered dependency from the global registry (or an immortal
+  /// [GetxService] when [force] is `true` and [tag] is `null`), invoking
   /// `onClose` if applicable.
   ///
-  /// * `permanent` dependencies are only removed when [force] is `true`.
+  /// * `permanent` dependencies and immortal [GetxService]s are only removed
+  ///   when [force] is `true`.
   /// * `fenix` dependencies are disposed but their builder is kept, so
   ///   [isRegistered] stays `true` and the next [find] rebuilds them. Use
   ///   [reset] to drop fenix builders entirely.
@@ -173,7 +175,12 @@ class Get {
   static bool delete<T>({String? tag, bool force = false}) {
     final key = _getKey(T, tag);
     final dep = _globalRegistry[key];
-    if (dep == null) return false;
+    if (dep == null) {
+      if (tag == null && force) {
+        return BindingWidgetState.deleteImmortal<T>();
+      }
+      return false;
+    }
     if (dep.permanent && !force) return false;
 
     final instance = dep.instance;

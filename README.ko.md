@@ -272,6 +272,8 @@ void main() {
 final auth = Get.find<AuthService>();
 ```
 
+> **`GetxService` 수명주기와 로그아웃 초기화:** `GetxService`는 `BindingWidget.dispose()`가 호출되어도 영속 유지됩니다. 로그아웃이나 계정 전환 시에는 서비스 내부 상태를 명시적으로 초기화하거나, `Get.delete<AuthService>(force: true)` / `Get.reset()`으로 `onClose()`를 실행해 정리하세요.
+
 기존 GetX와 같은 전역 registry도 사용할 수 있습니다.
 
 ```dart

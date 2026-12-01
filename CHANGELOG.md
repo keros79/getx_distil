@@ -1,6 +1,9 @@
 ## Unreleased
 
 * **`Get.find` `listen` parameter**: Added `bool listen = true` to `Get.find<T>({BuildContext? context, String? tag, bool listen = true})`. Passing `listen: false` skips `context.dependOnInheritedElement(...)` when resolving an ancestor `BindingWidget`, making context-scoped lookups safe inside `initState`, event handlers (`onPressed`), and async callbacks.
+* **Immortal `GetxService` lifecycle & forced disposal**:
+  * `BindingWidgetState.clearImmortal()` (and `Get.reset()`) now invokes `onDelete()` (`onClose()`) on each immortal `GetxService` before clearing the registry.
+  * Added `BindingWidgetState.deleteImmortal<T>()` and wired `Get.delete<T>(force: true)` to also dispose and remove immortal `GetxService`s (`force: false` continues to protect them).
 
 ## 1.4.6
 
