@@ -1,4 +1,4 @@
-## Unreleased
+## 1.4.8
 
 * **`Get.find` `listen` parameter**: Added `bool listen = true` to `Get.find<T>({BuildContext? context, String? tag, bool listen = true})`. Passing `listen: false` skips `context.dependOnInheritedElement(...)` when resolving an ancestor `BindingWidget`, making context-scoped lookups safe inside `initState`, event handlers (`onPressed`), and async callbacks.
 * **Immortal `GetxService` lifecycle & forced disposal**:
